@@ -22,6 +22,9 @@
 #define PHONE_LAUNCH_TIMEOUT_MS 6000
 // How long to retry an alert that is waiting for the user to stop interacting.
 #define ALERT_RETRY_MS 500
+// A phone-launched notification waits parked this long for a wrist flick, tap or button; then the app closes and
+// leaves it unread.
+#define REVEAL_TIMEOUT_MS 8000
 
 NotificationWindowData window_notification_data = {
     .active = false,
@@ -41,6 +44,7 @@ static bool popup_session;
 static bool waiting_for_launch_target;
 static uint8_t launch_target_bucket;
 static AppTimer* launch_timeout_timer;
+static AppTimer* reveal_timeout_timer;
 
 // Whether the phone app has answered our hello. Without it the list can only ever be empty or stale.
 #define PHONE_ANSWER_TIMEOUT_MS 10000
@@ -1507,8 +1511,34 @@ static void on_detail_emptied(void)
     update_layer_visibility();
 }
 
+static void cancel_reveal_timeout(void)
+{
+    if (reveal_timeout_timer != NULL)
+    {
+        app_timer_cancel(reveal_timeout_timer);
+        reveal_timeout_timer = NULL;
+    }
+}
+
+static void on_reveal_timeout(void* context)
+{
+    (void)context;
+    reveal_timeout_timer = NULL;
+    if (detail_window_is_parked())
+    {
+        send_close_me_without_animation();
+    }
+}
+
+static void restart_reveal_timeout(void)
+{
+    cancel_reveal_timeout();
+    reveal_timeout_timer = app_timer_register(REVEAL_TIMEOUT_MS, on_reveal_timeout, NULL);
+}
+
 static void on_detail_card_shown(const uint8_t bucket_id)
 {
+    cancel_reveal_timeout();
     notification_store_mark_seen(bucket_id);
     list_selected_bucket = bucket_id;
     notification_image_request(bucket_id);
@@ -1607,7 +1637,9 @@ static void finish_phone_launch(const bool may_wait)
     cancel_launch_timeout();
     launch_target_bucket = target;
     unacknowledged_alert_bucket = target;
-    open_detail(target, false);
+    detail_window_open_parked(target);
+    update_layer_visibility();
+    restart_reveal_timeout();
     if (detail_window_current_bucket() == target)
     {
         flush_deferred_vibration();
@@ -1665,6 +1697,11 @@ static void cancel_pending_alert(void)
 
 static bool should_hold_alert(void)
 {
+    // Nobody is reading a parked card yet.
+    if (detail_window_is_parked())
+    {
+        return false;
+    }
     return window_notification_data.menu_displayed || idle_handler_should_keep_current_notification();
 }
 
@@ -1745,6 +1782,10 @@ void window_notification_ui_play_or_defer_vibration(const uint32_t* durations, c
     }
 
     play_vibration(durations, num_segments);
+    if (detail_window_is_parked())
+    {
+        restart_reveal_timeout();
+    }
 
     // A vibration means "this is a new notification the user should see" (muted/silent ones never
     // vibrate). Bring the newest such notification to the screen.
@@ -1999,6 +2040,7 @@ static void window_unload(Window* window)
     }
     cancel_pending_alert();
     cancel_launch_timeout();
+    cancel_reveal_timeout();
     if (phone_timeout_timer != NULL)
     {
         app_timer_cancel(phone_timeout_timer);

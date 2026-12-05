@@ -17,6 +17,13 @@ void detail_window_set_callbacks(const DetailCallbacks* callbacks);
 
 /** Push the detail window showing this notification. */
 void detail_window_open(uint8_t bucket_id, bool animated);
+/**
+ * Push the detail window with this notification parked below the screen, only its banner showing, until a wrist
+ * flick, tap or button press reveals it. card_shown fires on reveal, not before.
+ */
+void detail_window_open_parked(uint8_t bucket_id);
+/** The card on screen is still parked (not yet seen). */
+bool detail_window_is_parked(void);
 void detail_window_close(bool animated);
 bool detail_window_is_open(void);
 /** Bucket id of the card currently on screen (0 if closed). */
