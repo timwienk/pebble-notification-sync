@@ -17,6 +17,7 @@ import com.matejdro.pebblenotificationcenter.notification.NotificationRepository
 import com.matejdro.pebblenotificationcenter.notification.NotificationServiceController
 import com.matejdro.pebblenotificationcenter.notification.SubmenuActionHandler
 import com.matejdro.pebblenotificationcenter.rules.GlobalPreferenceKeys
+import com.matejdro.pebblenotificationcenter.rules.keys.get
 import com.matejdro.pebblenotificationcenter.rules.keys.set
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -31,6 +32,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import logcat.logcat
 import okio.Buffer
@@ -265,7 +267,9 @@ class WatchappConnectionImpl(
          notificationDetailsPusher.preloadOpenedNotificationDetails(
             bucketId = phoneLaunchNotificationBucket,
             maxPacketSize = watchMetadata.watchBufferSize,
-            colorWatch = watchMetadata.colorWatch
+            colorWatch = watchMetadata.colorWatch,
+            // Waiting for a look, the watch reports the read itself once the notification is revealed.
+            markAsRead = !preferenceStore.data.first()[GlobalPreferenceKeys.waitForLook],
          )
       }
 

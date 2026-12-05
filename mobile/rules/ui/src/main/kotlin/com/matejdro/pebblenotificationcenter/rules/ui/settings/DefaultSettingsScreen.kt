@@ -162,6 +162,7 @@ private fun DefaultSettingsContent(
 
    val popUp = globalPreferences[GlobalPreferenceKeys.popUpOnWatch]
    val deferEnabled = globalPreferences[GlobalPreferenceKeys.deferNewNotificationsWhileInteracting]
+   val waitForLook = globalPreferences[GlobalPreferenceKeys.waitForLook]
    var advancedOpen by rememberSaveable { mutableStateOf(false) }
 
    LazyColumn(
@@ -224,6 +225,25 @@ private fun DefaultSettingsContent(
                   enabled = popUp,
                   onCheckedChange = { updateGlobalPreference(GlobalPreferenceKeys.waitForWatchfaceBeforeOpening, it) },
                )
+               SwitchRow(
+                  title = "Wait until you look",
+                  description = "Show only the app's banner until you flick your wrist, tap the screen or press a " +
+                     "button. If you don't look in time, the notification stays unread.",
+                  checked = waitForLook,
+                  enabled = popUp,
+                  onCheckedChange = { updateGlobalPreference(GlobalPreferenceKeys.waitForLook, it) },
+               )
+               if (waitForLook) {
+                  Nested(enabled = popUp) {
+                     NumberRow(
+                        title = "Waiting time",
+                        description = "Seconds to wait for a look before closing.",
+                        value = globalPreferences[GlobalPreferenceKeys.waitForLookSeconds],
+                        enabled = popUp,
+                        onValueChange = { updateGlobalPreference(GlobalPreferenceKeys.waitForLookSeconds, it) },
+                     )
+                  }
+               }
                SwitchRow(
                   title = "Don't interrupt reading",
                   description = "While you're pressing buttons, new notifications join the list instead of replacing " +

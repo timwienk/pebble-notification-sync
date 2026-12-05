@@ -4,6 +4,7 @@ class FakeNotificationDetailsPusher : NotificationDetailsPusher {
    var lastPushRequestId: Int? = null
    var lastPreloadRequestId: Int? = null
    var lastOpenedPreloadRequestId: Int? = null
+   var lastOpenedPreloadMarkedAsRead: Boolean? = null
    var lastMaxPacketSize: Int? = null
    var lastColorWatch: Boolean? = null
 
@@ -22,8 +23,14 @@ class FakeNotificationDetailsPusher : NotificationDetailsPusher {
       lastColorWatch = colorWatch
    }
 
-   override suspend fun preloadOpenedNotificationDetails(bucketId: Int, maxPacketSize: Int, colorWatch: Boolean) {
+   override suspend fun preloadOpenedNotificationDetails(
+      bucketId: Int,
+      maxPacketSize: Int,
+      colorWatch: Boolean,
+      markAsRead: Boolean,
+   ) {
       lastOpenedPreloadRequestId = bucketId
+      lastOpenedPreloadMarkedAsRead = markAsRead
       lastMaxPacketSize = maxPacketSize
       lastColorWatch = colorWatch
    }

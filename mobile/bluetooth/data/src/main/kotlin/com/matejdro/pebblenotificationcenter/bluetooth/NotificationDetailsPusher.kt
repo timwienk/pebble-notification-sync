@@ -67,12 +67,17 @@ class NotificationDetailsPusherImpl(
       )
    }
 
-   override suspend fun preloadOpenedNotificationDetails(bucketId: Int, maxPacketSize: Int, colorWatch: Boolean) {
+   override suspend fun preloadOpenedNotificationDetails(
+      bucketId: Int,
+      maxPacketSize: Int,
+      colorWatch: Boolean,
+      markAsRead: Boolean,
+   ) {
       pushNotificationDetailsSafely(
          bucketId,
          maxPacketSize,
          DetailsSendMode.SendAndWait,
-         markAsRead = true,
+         markAsRead = markAsRead,
          includeVibration = true
       )
    }
@@ -501,5 +506,5 @@ private const val DETAIL_BODY_RESERVE_BYTES = 16
 interface NotificationDetailsPusher {
    fun pushNotificationDetails(bucketId: Int, maxPacketSize: Int, colorWatch: Boolean, prefetch: Boolean = false)
    suspend fun preloadNotificationDetails(bucketId: Int, maxPacketSize: Int, colorWatch: Boolean)
-   suspend fun preloadOpenedNotificationDetails(bucketId: Int, maxPacketSize: Int, colorWatch: Boolean)
+   suspend fun preloadOpenedNotificationDetails(bucketId: Int, maxPacketSize: Int, colorWatch: Boolean, markAsRead: Boolean)
 }

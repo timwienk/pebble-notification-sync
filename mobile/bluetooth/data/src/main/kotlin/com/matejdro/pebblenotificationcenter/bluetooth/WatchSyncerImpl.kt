@@ -259,6 +259,13 @@ class WatchSyncerImpl(
             buffer.writeByte(preferences[GlobalPreferenceKeys.watchTheme].coerceIn(0, 2))
             buffer.writeByte(if (preferences[GlobalPreferenceKeys.watchGroupSections]) 1 else 0)
             buffer.writeByte(if (preferences[GlobalPreferenceKeys.watchStackApps]) 1 else 0)
+            buffer.writeByte(
+               if (preferences[GlobalPreferenceKeys.waitForLook]) {
+                  preferences[GlobalPreferenceKeys.waitForLookSeconds].coerceIn(1, 255)
+               } else {
+                  0
+               }
+            )
 
             bucketSyncRepository.updateBucket(
                1u,

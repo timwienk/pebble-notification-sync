@@ -1,5 +1,6 @@
 package com.matejdro.pebblenotificationcenter.bluetooth
 
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import com.matejdro.bucketsync.BucketSyncWatchLoopImpl
 import com.matejdro.bucketsync.FakeBucketSyncRepository
@@ -18,6 +19,7 @@ import com.matejdro.pebblenotificationcenter.notification.FakeNotificationReposi
 import com.matejdro.pebblenotificationcenter.notification.FakeSubmenuActionHandler
 import com.matejdro.pebblenotificationcenter.rules.GlobalPreferenceKeys
 import com.matejdro.pebblenotificationcenter.rules.keys.get
+import com.matejdro.pebblenotificationcenter.rules.keys.set
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -252,8 +254,21 @@ class WatchappConnectionImplTest {
 
       sender.sentData.first().shouldContainKey(4u)
       notificationDetailsPusher.lastOpenedPreloadRequestId shouldBe 12
+      notificationDetailsPusher.lastOpenedPreloadMarkedAsRead shouldBe true
       notificationDetailsPusher.lastMaxPacketSize shouldBe 123
       notificationDetailsPusher.lastColorWatch shouldBe true
+   }
+
+   @Test
+   fun `Leave the opened notification unread while the watch waits for a look`() = scope.runTest {
+      globalPreferences.edit { it[GlobalPreferenceKeys.waitForLook] = true }
+      watchappOpenController.setNextWatchappOpenNotificationBucket(12)
+
+      receiveStandardHelloPacket(bufferSize = 123u, flags = 1u)
+      runCurrent()
+
+      notificationDetailsPusher.lastOpenedPreloadRequestId shouldBe 12
+      notificationDetailsPusher.lastOpenedPreloadMarkedAsRead shouldBe false
    }
 
    @Test

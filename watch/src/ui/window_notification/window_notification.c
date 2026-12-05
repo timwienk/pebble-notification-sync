@@ -22,9 +22,6 @@
 #define PHONE_LAUNCH_TIMEOUT_MS 6000
 // How long to retry an alert that is waiting for the user to stop interacting.
 #define ALERT_RETRY_MS 500
-// A phone-launched notification waits parked this long for a wrist flick, tap or button; then the app closes and
-// leaves it unread.
-#define REVEAL_TIMEOUT_MS 8000
 
 NotificationWindowData window_notification_data = {
     .active = false,
@@ -45,6 +42,9 @@ static bool waiting_for_launch_target;
 static uint8_t launch_target_bucket;
 static AppTimer* launch_timeout_timer;
 static AppTimer* reveal_timeout_timer;
+// Settings: a phone-launched notification waits parked this long for a wrist flick, tap or button, then the app
+// closes and leaves it unread. 0 shows it straight away.
+static uint8_t reveal_timeout_seconds;
 
 // Whether the phone app has answered our hello. Without it the list can only ever be empty or stale.
 #define PHONE_ANSWER_TIMEOUT_MS 10000
@@ -1533,7 +1533,7 @@ static void on_reveal_timeout(void* context)
 static void restart_reveal_timeout(void)
 {
     cancel_reveal_timeout();
-    reveal_timeout_timer = app_timer_register(REVEAL_TIMEOUT_MS, on_reveal_timeout, NULL);
+    reveal_timeout_timer = app_timer_register(reveal_timeout_seconds * 1000u, on_reveal_timeout, NULL);
 }
 
 static void on_detail_card_shown(const uint8_t bucket_id)
@@ -1637,9 +1637,16 @@ static void finish_phone_launch(const bool may_wait)
     cancel_launch_timeout();
     launch_target_bucket = target;
     unacknowledged_alert_bucket = target;
-    detail_window_open_parked(target);
-    update_layer_visibility();
-    restart_reveal_timeout();
+    if (reveal_timeout_seconds != 0)
+    {
+        detail_window_open_parked(target);
+        update_layer_visibility();
+        restart_reveal_timeout();
+    }
+    else
+    {
+        open_detail(target, false);
+    }
     if (detail_window_current_bucket() == target)
     {
         flush_deferred_vibration();
@@ -1882,6 +1889,7 @@ static void on_details_changed(const uint8_t bucket_id)
 #define SETTINGS_THEME_INDEX 8
 #define SETTINGS_SECTIONS_INDEX 9
 #define SETTINGS_STACKS_INDEX 10
+#define SETTINGS_REVEAL_TIMEOUT_INDEX 11
 
 static void apply_list_colors(void)
 {
@@ -1950,7 +1958,7 @@ static void apply_theme_setting(const uint8_t setting)
 
 static void load_text_size(void)
 {
-    uint8_t config[SETTINGS_STACKS_INDEX + 1];
+    uint8_t config[SETTINGS_REVEAL_TIMEOUT_INDEX + 1];
     memset(config, 0, sizeof(config));
     config[SETTINGS_TEXT_SIZE_INDEX] = CARD_TEXT_SIZE_DEFAULT;
     config[SETTINGS_SENDER_WEIGHT_INDEX] = 1;
@@ -1967,6 +1975,7 @@ static void load_text_size(void)
                         config[SETTINGS_MESSAGE_WEIGHT_INDEX] != 0);
     apply_theme_setting(config[SETTINGS_THEME_INDEX]);
     notification_store_set_grouping(config[SETTINGS_SECTIONS_INDEX] != 0, config[SETTINGS_STACKS_INDEX] != 0);
+    reveal_timeout_seconds = config[SETTINGS_REVEAL_TIMEOUT_INDEX];
     restyle();
 }
 

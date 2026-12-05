@@ -31,6 +31,12 @@ object GlobalPreferenceKeys {
       "new_notification_interaction_timeout",
       10
    )
+   /**
+    * A notification that opens the watchapp waits with only its banner showing until the user flicks the wrist, taps
+    * or presses a button; unseen after [waitForLookSeconds], the app closes and leaves it unread.
+    */
+   val waitForLook = BooleanPreferenceKeyWithDefault("wait_for_look", false)
+   val waitForLookSeconds = IntPreferenceKeyWithDefault("wait_for_look_seconds", 8)
    val showMessagingStyleChronologically = BooleanPreferenceKeyWithDefault("show_messaging_style_chronologically", false)
 
    /** Notification text size on the watch: 0 = small, 1 = default, 2 = large. */
