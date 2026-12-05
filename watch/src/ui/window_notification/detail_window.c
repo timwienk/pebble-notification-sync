@@ -14,8 +14,11 @@
 // Round (PebbleOS swap_layer.c PEEK_PX 0): the next card waits just below the screen, its banner a half dot.
 #define PEEK_PX PBL_IF_ROUND_ELSE(STATUS_BAR_LAYER_HEIGHT, CARD_BANNER_HEIGHT)
 #define FUDGE_PX PEEK_PX
+// A parked card shows its whole banner (rectangular: status bar strip and banner, icon included).
+#define PARK_PX PBL_IF_ROUND_ELSE(PEEK_PX, STATUS_BAR_LAYER_HEIGHT + CARD_BANNER_HEIGHT)
 #define SCROLL_MS 200
 #define SWAP_MS 200
+#define REVEAL_MS 250
 #define MESSAGE_SWAP_DELAY 3
 #define DISMISS_FALLBACK_MS 500
 #define ACTIONS_WAIT_MS 5000
@@ -27,6 +30,7 @@ typedef enum
     AnimSwapDown,
     AnimSwapUp,
     AnimDismiss,
+    AnimReveal,
 } AnimKind;
 
 typedef struct
@@ -66,7 +70,12 @@ static uint8_t last_poofed_bucket;  // never poof the same card twice
 static bool actions_wanted;
 static AppTimer* actions_timer;
 
+// The card waits below the screen, only its banner showing, until the user looks at the watch: it has not been
+// shown (or marked seen) yet.
+static bool parked;
+
 static void finish_animation(void);
+static void notify_card_shown(void);
 static void settle_on(uint8_t bucket, int16_t new_offset);
 static void hold_step(void);
 static void hold_cancel(void);
@@ -227,7 +236,7 @@ static void refresh_decorations(void)
         return;
     }
 
-    const bool idle = anim_kind == AnimNone || anim_kind == AnimScroll;
+    const bool idle = !parked && (anim_kind == AnimNone || anim_kind == AnimScroll);
     const NotificationItem* item = notification_store_item_by_bucket(current_bucket);
     layer_set_hidden(action_dot_layer, !(idle && item != NULL && item->loaded));
 
@@ -333,6 +342,12 @@ static void card_layer_update(Layer* layer, GContext* ctx)
 
     if (current_bucket == 0)
     {
+        return;
+    }
+
+    if (parked || anim_kind == AnimReveal)
+    {
+        draw_card(ctx, current_bucket, parked ? PBL_DISPLAY_HEIGHT - PARK_PX : anim_value);
         return;
     }
 
@@ -444,6 +459,10 @@ static void animation_stopped(Animation* anim, const bool finished, void* contex
     case AnimDismiss:
         complete_dismiss();
         break;
+    case AnimReveal:
+        offset = 0;
+        notify_card_shown();
+        break;
     case AnimNone:
         break;
     }
@@ -541,6 +560,14 @@ static void request_neighbors(void)
     }
 }
 
+static void notify_card_shown(void)
+{
+    if (callbacks != NULL && callbacks->card_shown != NULL)
+    {
+        callbacks->card_shown(current_bucket);
+    }
+}
+
 static void settle_on(const uint8_t bucket, int16_t new_offset)
 {
     const bool changed = bucket != current_bucket;
@@ -561,11 +588,12 @@ static void settle_on(const uint8_t bucket, int16_t new_offset)
 
     if (bucket != 0)
     {
-        notification_store_want_details(bucket, true);
+        // A parked card is fetched as a prefetch: an urgent request tells the phone the user opened it.
+        notification_store_want_details(bucket, !parked);
         request_neighbors();
-        if (changed && callbacks != NULL && callbacks->card_shown != NULL)
+        if (changed && !parked)
         {
-            callbacks->card_shown(bucket);
+            notify_card_shown();
         }
     }
 }
@@ -952,6 +980,40 @@ static void notify_interaction(void)
     }
 }
 
+static void unpark(void)
+{
+    if (parked)
+    {
+        parked = false;
+        accel_tap_service_unsubscribe();
+    }
+}
+
+/** The user looked: slide the parked card up into place, as the next card arrives in a swap. */
+static void reveal(void)
+{
+    if (!parked)
+    {
+        return;
+    }
+    unpark();
+    notify_interaction();
+    notification_store_want_details(current_bucket, true);
+    if (!start_animation(AnimReveal, PBL_DISPLAY_HEIGHT - PARK_PX, 0, REVEAL_MS, AnimationCurveEaseOut))
+    {
+        offset = 0;
+        notify_card_shown();
+        refresh_decorations();
+    }
+}
+
+static void on_accel_tap(const AccelAxisType axis, const int32_t direction)
+{
+    (void)axis;
+    (void)direction;
+    reveal();
+}
+
 static int8_t direction_of(ClickRecognizerRef recognizer)
 {
     return click_recognizer_get_button_id(recognizer) == BUTTON_ID_UP ? -1 : 1;
@@ -963,6 +1025,11 @@ static void raw_scroll_handler(ClickRecognizerRef recognizer, void* context)
     // Only the first press of a click pattern scrolls immediately; the multi-click handler owns the rest.
     if (click_number_of_clicks_counted(recognizer) >= 1)
     {
+        return;
+    }
+    if (parked)
+    {
+        reveal();
         return;
     }
 
@@ -1035,6 +1102,11 @@ static void select_handler(ClickRecognizerRef recognizer, void* context)
 {
     (void)recognizer;
     (void)context;
+    if (parked)
+    {
+        reveal();
+        return;
+    }
     notify_interaction();
 
     if (window_notification_data.menu_displayed)
@@ -1251,6 +1323,15 @@ bool detail_window_handle_touch(const TouchEvent* event)
     {
         return false;
     }
+    if (parked)
+    {
+        // A tap reveals the card; the rest of that touch must not scroll it.
+        if (event->type == TouchEvent_Liftoff)
+        {
+            reveal();
+        }
+        return true;
+    }
     if (window_notification_data.menu_displayed)
     {
         // Round's own action menu takes touch here; the system one handles its own.
@@ -1285,6 +1366,7 @@ static void window_unload(Window* w)
     window_notification_action_list_hide_now();
     cancel_actions_wait();
     hold_cancel();
+    unpark();
 
     Animation* running = animation;
     animation = NULL;
@@ -1365,6 +1447,28 @@ void detail_window_open(const uint8_t bucket_id, const bool animated)
     refresh_decorations();
 }
 
+void detail_window_open_parked(const uint8_t bucket_id)
+{
+    if (window != NULL)
+    {
+        detail_window_show_bucket(bucket_id);
+        return;
+    }
+
+    parked = true;
+    accel_tap_service_subscribe(on_accel_tap);
+    detail_window_open(bucket_id, false);
+    if (window == NULL)
+    {
+        unpark();
+    }
+}
+
+bool detail_window_is_parked(void)
+{
+    return window != NULL && parked;
+}
+
 void detail_window_close(const bool animated)
 {
     if (window != NULL)
@@ -1419,6 +1523,17 @@ bool detail_window_is_dismissing(void)
 
 void detail_window_show_bucket(const uint8_t bucket_id)
 {
+    if (window != NULL && parked)
+    {
+        // A newer alert while still waiting: it takes the parked place, still unseen.
+        if (notification_store_index_of(bucket_id) >= 0)
+        {
+            settle_on(bucket_id, 0);
+            refresh_decorations();
+        }
+        return;
+    }
+
     if (window == NULL || bucket_id == current_bucket)
     {
         if (window != NULL && offset != 0)
