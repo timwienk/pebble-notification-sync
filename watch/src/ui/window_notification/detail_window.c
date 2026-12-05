@@ -588,7 +588,8 @@ static void settle_on(const uint8_t bucket, int16_t new_offset)
 
     if (bucket != 0)
     {
-        notification_store_want_details(bucket, true);
+        // A parked card is fetched as a prefetch: an urgent request tells the phone the user opened it.
+        notification_store_want_details(bucket, !parked);
         request_neighbors();
         if (changed && !parked)
         {
@@ -997,6 +998,7 @@ static void reveal(void)
     }
     unpark();
     notify_interaction();
+    notification_store_want_details(current_bucket, true);
     if (!start_animation(AnimReveal, PBL_DISPLAY_HEIGHT - PARK_PX, 0, REVEAL_MS, AnimationCurveEaseOut))
     {
         offset = 0;
