@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -57,14 +58,19 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import com.matejdro.pebblenotificationcenter.navigation.keys.RuleListScreenKey
+import com.matejdro.pebblenotificationcenter.navigation.util.rememberNavigationPopup
 import com.matejdro.pebblenotificationcenter.rules.MasterSwitch
 import com.matejdro.pebblenotificationcenter.rules.ui.R
+import com.matejdro.pebblenotificationcenter.rules.ui.dialogs.VibrationPatternScreenKey
+import com.matejdro.pebblenotificationcenter.rules.ui.settings.presetNameFor
 import com.matejdro.pebblenotificationcenter.ui.components.ProgressErrorSuccessScaffold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import si.inova.kotlinova.compose.flow.collectAsStateWithLifecycleAndBlinkingPrevention
+import si.inova.kotlinova.compose.result.ResultKey
 import si.inova.kotlinova.core.outcome.Outcome
 import si.inova.kotlinova.core.time.TimeProvider
+import si.inova.kotlinova.navigation.navigator.Navigator
 import si.inova.kotlinova.navigation.screens.InjectNavigationScreen
 import si.inova.kotlinova.navigation.screens.Screen
 import java.time.format.FormatStyle
@@ -73,11 +79,18 @@ import java.time.format.FormatStyle
 class RuleListScreen(
    private val viewModel: RuleListViewModel,
    private val timeProvider: TimeProvider,
+   private val navigator: Navigator,
 ) : Screen<RuleListScreenKey>() {
    @Composable
    override fun Content(key: RuleListScreenKey) {
       val stateOutcome = viewModel.uiState.collectAsStateWithLifecycleAndBlinkingPrevention()
       val appDetailsOutcome by viewModel.appDetailsState.collectAsStateWithLifecycle()
+      val vibrationDialog = navigator.rememberNavigationPopup(
+         navigationKey = { pattern: String, resultKey: ResultKey<String> ->
+            VibrationPatternScreenKey(pattern, resultKey)
+         },
+         onResult = { viewModel.setAppVibration(it) },
+      )
 
       ProgressErrorSuccessScaffold(
          stateOutcome::value,
@@ -93,6 +106,8 @@ class RuleListScreen(
             closeAppDetails = viewModel::closeAppDetails,
             setAppMasterSwitch = viewModel::setAppMasterSwitch,
             setChannelMasterSwitch = viewModel::setChannelMasterSwitch,
+            pickAppVibration = vibrationDialog::trigger,
+            resetAppVibration = { viewModel.setAppVibration(null) },
          )
       }
    }
@@ -109,6 +124,8 @@ private fun RuleListScreenContent(
    closeAppDetails: () -> Unit,
    setAppMasterSwitch: (MasterSwitch) -> Unit,
    setChannelMasterSwitch: (NotificationChannelRuleState, MasterSwitch) -> Unit,
+   pickAppVibration: (String) -> Unit,
+   resetAppVibration: () -> Unit,
 ) {
    if (appDetailsOutcome != null) {
       NotificationTypeListScreen(
@@ -116,6 +133,8 @@ private fun RuleListScreenContent(
          onBack = closeAppDetails,
          setAppMasterSwitch = setAppMasterSwitch,
          setChannelMasterSwitch = setChannelMasterSwitch,
+         pickAppVibration = pickAppVibration,
+         resetAppVibration = resetAppVibration,
       )
       return
    }
@@ -277,6 +296,8 @@ private fun NotificationTypeListScreen(
    onBack: () -> Unit,
    setAppMasterSwitch: (MasterSwitch) -> Unit,
    setChannelMasterSwitch: (NotificationChannelRuleState, MasterSwitch) -> Unit,
+   pickAppVibration: (String) -> Unit,
+   resetAppVibration: () -> Unit,
 ) {
    BackHandler(onBack = onBack)
 
@@ -357,6 +378,15 @@ private fun NotificationTypeListScreen(
                )
             }
 
+            item {
+               AppVibrationRow(
+                  pattern = details.appWide.vibrationPattern,
+                  defaultPattern = details.defaultVibrationPattern,
+                  onPick = pickAppVibration,
+                  onReset = resetAppVibration,
+               )
+            }
+
             if (details.channels.isEmpty()) {
                item {
                   Text(
@@ -385,6 +415,46 @@ private fun NotificationTypeListScreen(
          }
       }
    }
+}
+
+@Composable
+private fun AppVibrationRow(
+   pattern: String?,
+   defaultPattern: String,
+   onPick: (String) -> Unit,
+   onReset: () -> Unit,
+) {
+   ListItem(
+      headlineContent = { Text(stringResource(R.string.app_vibration)) },
+      supportingContent = {
+         Text(
+            text = if (pattern != null) {
+               stringResource(R.string.direct_setting)
+            } else {
+               stringResource(R.string.using_default_setting)
+            },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+         )
+      },
+      trailingContent = {
+         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (pattern != null) {
+               TextButton(onClick = onReset) { Text(stringResource(R.string.app_vibration_use_default)) }
+            }
+            Text(
+               text = presetNameFor(pattern ?: defaultPattern),
+               color = MaterialTheme.colorScheme.primary,
+               style = MaterialTheme.typography.labelLarge,
+               maxLines = 1,
+               overflow = TextOverflow.Ellipsis,
+               modifier = Modifier.widthIn(max = 120.dp),
+            )
+         }
+      },
+      modifier = Modifier.clickable { onPick(pattern ?: defaultPattern) },
+      shadowElevation = 0.dp,
+   )
+   HorizontalDivider()
 }
 
 @Composable

@@ -43,7 +43,9 @@ class RuleResolver(private val rulesRepository: RulesRepository) {
          involvedRules = matchingRules.mapNotNull { (name, _) -> name },
          preferences = matchingRules.map { (_, preferences) -> preferences }.fold(emptyPreferences(), Preferences::plus),
          hasExplicitShowRule = matchingRules.any { (name, preferences) ->
-            name != null && preferences[RuleOption.masterSwitch] == MasterSwitch.SHOW
+            name != null &&
+               RuleOption.masterSwitch.key in preferences &&
+               preferences[RuleOption.masterSwitch] == MasterSwitch.SHOW
          },
       )
    }

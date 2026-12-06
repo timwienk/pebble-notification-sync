@@ -721,4 +721,44 @@ class RuleResolverTest {
       val resolvedRules = resolver.resolveRules(notification)
       resolvedRules.involvedRules.shouldBeEmpty()
    }
+
+   @Test
+   fun `A rule that sets Show is an explicit show rule`() = runTest {
+      rulesRepository.insert("Default Rule")
+      rulesRepository.insert("Rule B")
+      rulesRepository.updateRulePreferences(
+         2,
+         RuleOption.conditionAppPackage setTo "com.app",
+         RuleOption.masterSwitch setTo MasterSwitch.SHOW
+      )
+
+      resolver.resolveRules(appNotification()).hasExplicitShowRule shouldBe true
+   }
+
+   @Test
+   fun `A rule that leaves the master switch alone is not an explicit show rule`() = runTest {
+      rulesRepository.insert("Default Rule")
+      rulesRepository.insert("Rule B")
+      rulesRepository.updateRulePreferences(
+         2,
+         RuleOption.conditionAppPackage setTo "com.app",
+         RuleOption.vibrationPattern setTo "100, 75, 100"
+      )
+
+      val resolvedRules = resolver.resolveRules(appNotification())
+      resolvedRules.involvedRules.shouldContainExactly("Rule B")
+      resolvedRules.preferences[RuleOption.vibrationPattern] shouldBe "100, 75, 100"
+      resolvedRules.hasExplicitShowRule shouldBe false
+   }
+
+   private fun appNotification() = ParsedNotification(
+      "key",
+      "com.app",
+      "Title",
+      "sTitle",
+      "Body",
+      // 19:18:25 GMT | Sunday, January 4, 2026
+      Instant.ofEpochSecond(1_767_554_305),
+      channel = "test_channel"
+   )
 }

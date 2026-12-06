@@ -830,7 +830,7 @@ private fun regexReplacementDialog(
    }
 )
 
-private fun presetNameFor(pattern: String): String {
+internal fun presetNameFor(pattern: String): String {
    return coreVibrationPatterns.firstOrNull { it.pattern == pattern }?.name ?: pattern
 }
 

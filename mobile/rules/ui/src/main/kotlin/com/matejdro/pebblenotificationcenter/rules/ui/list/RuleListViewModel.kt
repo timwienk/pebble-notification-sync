@@ -3,6 +3,7 @@ package com.matejdro.pebblenotificationcenter.rules.ui.list
 import android.content.Context
 import androidx.compose.runtime.Stable
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import com.matejdro.pebblenotificationcenter.common.logging.ActionLogger
 import com.matejdro.pebblenotificationcenter.history.HistoryEntry
 import com.matejdro.pebblenotificationcenter.history.HistoryRepository
@@ -118,6 +119,27 @@ class RuleListViewModel(
       refreshAfterDetailsRuleChange(details.packageName, details.appName)
    }
 
+   /** [pattern] null puts the app back on the default vibration. */
+   fun setAppVibration(pattern: String?) = resources.launchWithExceptionReporting {
+      actionLogger.logAction { "RuleListViewModel.setAppVibration($pattern)" }
+      val details = appDetailsState.value?.data ?: return@launchWithExceptionReporting
+      val existingRuleId = details.appWide.ruleId
+
+      if (pattern != null) {
+         val ruleId = existingRuleId ?: rulesRepository.insert(details.appName)
+         rulesRepository.updateRulePreferences(
+            ruleId,
+            RuleOption.conditionAppPackage setTo details.packageName,
+            RuleOption.conditionNotificationChannels setTo emptySet(),
+            RuleOption.vibrationPattern setTo pattern,
+         )
+         placeAppWideRuleBeforeChannelRules(ruleId)
+      } else if (existingRuleId != null) {
+         rulesRepository.removeRulePreferences(existingRuleId, RuleOption.vibrationPattern)
+      }
+      refreshAfterDetailsRuleChange(details.packageName, details.appName)
+   }
+
    fun setChannelMasterSwitch(channel: NotificationChannelRuleState, masterSwitch: MasterSwitch) {
       actionLogger.logAction { "RuleListViewModel.setChannelMasterSwitch(${channel.id}, $masterSwitch)" }
       resources.launchWithExceptionReporting {
@@ -202,8 +224,9 @@ class RuleListViewModel(
             AppRule(
                id = rule.id,
                packageName = packageName,
-               masterSwitch = preferences[RuleOption.masterSwitch],
+               masterSwitch = preferences.explicitMasterSwitch(),
                channels = channels,
+               vibrationPattern = preferences.explicitVibrationPattern(),
             )
          }
       val appRulesByPackage = appRules.groupBy { it.packageName }
@@ -228,8 +251,8 @@ class RuleListViewModel(
                name = installedApps.firstOrNull { it.packageName == rule.packageName }?.name ?: rule.packageName,
                notificationCount = 0,
                lastNotification = null,
-               enabled = rule.masterSwitch == MasterSwitch.SHOW,
-               masterSwitch = rule.masterSwitch,
+               enabled = (rule.masterSwitch ?: defaultMasterSwitch) == MasterSwitch.SHOW,
+               masterSwitch = rule.masterSwitch ?: defaultMasterSwitch,
                ruleId = rule.id,
             )
          }
@@ -289,11 +312,11 @@ class RuleListViewModel(
    ): NotificationAppDetailsState {
       val rules = rulesRepository.getAll().firstSuccessOrThrow()
       val preferencesByRule = rules.associateWith { rulesRepository.getRulePreferences(it.id).first() }
-      val defaultMasterSwitch = preferencesByRule.entries
+      val defaultPreferences = preferencesByRule.entries
          .firstOrNull { it.key.id == RULE_ID_DEFAULT_SETTINGS }
          ?.value
-         ?.get(RuleOption.masterSwitch)
-         ?: MasterSwitch.SHOW
+      val defaultMasterSwitch = defaultPreferences?.get(RuleOption.masterSwitch) ?: MasterSwitch.SHOW
+      val defaultVibrationPattern = (defaultPreferences ?: emptyPreferences())[RuleOption.vibrationPattern]
       val appRules = preferencesByRule.entries
          .mapNotNull { (rule, preferences) ->
             if (preferences[RuleOption.conditionAppPackage] != packageName) return@mapNotNull null
@@ -301,8 +324,9 @@ class RuleListViewModel(
             AppRule(
                id = rule.id,
                packageName = packageName,
-               masterSwitch = preferences[RuleOption.masterSwitch],
+               masterSwitch = preferences.explicitMasterSwitch(),
                channels = preferences[RuleOption.conditionNotificationChannels],
+               vibrationPattern = preferences.explicitVibrationPattern(),
             )
          }
       val appWideRule = appRules.lastOrNull { it.appWide }
@@ -336,9 +360,11 @@ class RuleListViewModel(
          appWide = NotificationAppWideRuleState(
             masterSwitch = appWideMasterSwitch,
             ruleId = appWideRule?.id,
-            explicit = appWideRule != null,
+            explicit = appWideRule?.masterSwitch != null,
+            vibrationPattern = appWideRule?.vibrationPattern,
          ),
          channels = channelRules,
+         defaultVibrationPattern = defaultVibrationPattern,
       )
    }
 
@@ -381,6 +407,7 @@ data class NotificationAppDetailsState(
    val appName: String,
    val appWide: NotificationAppWideRuleState,
    val channels: List<NotificationChannelRuleState>,
+   val defaultVibrationPattern: String,
 )
 
 @Stable
@@ -388,6 +415,8 @@ data class NotificationAppWideRuleState(
    val masterSwitch: MasterSwitch,
    val ruleId: Int?,
    val explicit: Boolean,
+   /** The app's own pattern, null when it uses the default one. */
+   val vibrationPattern: String?,
 )
 
 @Stable
@@ -407,8 +436,10 @@ private data class InstalledApp(
 private data class AppRule(
    val id: Int,
    val packageName: String,
-   val masterSwitch: MasterSwitch,
+   /** Null when the rule leaves Show/Mute/Hide to the default. */
+   val masterSwitch: MasterSwitch?,
    val channels: Set<String>,
+   val vibrationPattern: String?,
 ) {
    val appWide: Boolean = channels.isEmpty()
 }
@@ -428,10 +459,18 @@ private fun InstalledApp.toNotificationAppState(
    name = name,
    notificationCount = stats?.count ?: 0,
    lastNotification = stats?.lastNotification,
-   enabled = appRule?.let { it.masterSwitch == MasterSwitch.SHOW } ?: (defaultMasterSwitch == MasterSwitch.SHOW),
+   enabled = (appRule?.masterSwitch ?: defaultMasterSwitch) == MasterSwitch.SHOW,
    masterSwitch = appRule?.masterSwitch ?: defaultMasterSwitch,
    ruleId = appRule?.id,
 )
+
+private fun Preferences.explicitMasterSwitch(): MasterSwitch? {
+   return if (RuleOption.masterSwitch.key in this) this[RuleOption.masterSwitch] else null
+}
+
+private fun Preferences.explicitVibrationPattern(): String? {
+   return if (RuleOption.vibrationPattern.key in this) this[RuleOption.vibrationPattern] else null
+}
 
 private fun NotificationAppState.stableKey(): String = packageName ?: "name:${name.lowercase()}"
 

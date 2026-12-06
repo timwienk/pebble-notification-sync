@@ -144,6 +144,8 @@
     <string name="direct_setting">Direct setting</string>
     <string name="using_default_setting">Using default setting</string>
     <string name="using_app_setting">Using app setting</string>
+    <string name="app_vibration">Vibration</string>
+    <string name="app_vibration_use_default">Use default</string>
     <string name="no_notification_types">No notification types found yet.</string>
     <string name="notification_settings_title">Settings</string>
     <string name="phone_filters">Phone filters</string>

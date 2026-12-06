@@ -104,6 +104,14 @@ class RulesRepositoryImpl(
       }
    }
 
+   override suspend fun removeRulePreferences(id: Int, vararg keys: PreferenceKeyWithDefault<*>) {
+      getDataStore(id).edit { mutablePrefs ->
+         for (key in keys) {
+            mutablePrefs.remove(key.key)
+         }
+      }
+   }
+
    private fun getDataStore(id: Int): DataStore<Preferences> {
       stores[id]?.let { return it }
 

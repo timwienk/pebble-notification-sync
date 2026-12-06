@@ -81,6 +81,17 @@ class FakeRulesRepository : RulesRepository {
          }
    }
 
+   override suspend fun removeRulePreferences(id: Int, vararg keys: PreferenceKeyWithDefault<*>) {
+      preferences.getOrPut(id) { MutableStateFlow(emptyPreferences()) }
+         .update { preference ->
+            preference.toMutablePreferences().also { mutablePrefs ->
+               for (key in keys) {
+                  mutablePrefs.remove(key.key)
+               }
+            }.toPreferences()
+         }
+   }
+
    override suspend fun copyRule(fromId: Int, nameOfCopy: String): Int {
       val newRuleId = insert(nameOfCopy)
 
