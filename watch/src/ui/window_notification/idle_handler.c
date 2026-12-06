@@ -4,7 +4,7 @@
 #include "window_notification.h"
 #include "commons/bytes.h"
 #include "commons/connection/bucket_sync.h"
-#include "connection/packets.h"
+#include "contract.h"
 
 const uint32_t PERIODIC_VIBRATION_PERIOD_MS = 10000;
 static const uint16_t DEFAULT_NEW_NOTIFICATION_INTERACTION_TIMEOUT_SECONDS = 10;
@@ -63,6 +63,13 @@ static bool any_notification_wants_periodic_vibration(void)
     return alert != NULL && alert->periodic_vibration;
 }
 
+static void on_auto_close(void* context)
+{
+    (void)context;
+    auto_close_timer = NULL;
+    contract_and_close();
+}
+
 static void maybe_start_periodic_vibration_timer();
 static void maybe_start_auto_close_timer();
 static bool load_config(uint8_t* config, size_t config_size);
@@ -102,7 +109,7 @@ static void maybe_start_auto_close_timer()
         read_uint16_from_byte_array(config, CONFIG_AUTO_CLOSE_SECONDS_INDEX) * 1000;
     if (duration != 0)
     {
-        auto_close_timer = app_timer_register(duration, send_close_me, NULL);
+        auto_close_timer = app_timer_register(duration, on_auto_close, NULL);
     }
 }
 

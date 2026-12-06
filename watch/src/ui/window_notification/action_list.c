@@ -13,6 +13,7 @@ static AppTimer* action_retry_timer = NULL;
 #include "card.h"
 #include "commons/connection/bluetooth.h"
 #include "connection/packets.h"
+#include "contract.h"
 
 typedef struct
 {
@@ -133,7 +134,7 @@ static void on_sending_finished(const bool success)
             else if (window_notification_ui_is_popup_session())
             {
                 // Like a PebbleOS popup: acting on the notification ends the interruption.
-                send_close_me_without_animation();
+                contract_and_close();
             }
         }
     }

@@ -789,6 +789,24 @@
           "type": "raw",
           "name": "PEBBLEOS_NOTIFICATION_VIDEO_CALL_LARGE",
           "file": "pebbleos/large/video_call.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_MODAL_CONTRACT",
+          "file": "pebbleos/contract/obelix.pdc",
+          "targetPlatforms": [
+            "emery"
+          ]
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_MODAL_CONTRACT",
+          "file": "pebbleos/contract/snowy.pdc",
+          "targetPlatforms": [
+            "basalt",
+            "diorite",
+            "flint"
+          ]
         }
       ]
     },
