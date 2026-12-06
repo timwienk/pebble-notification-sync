@@ -4,8 +4,11 @@
 #include "action_list.h"
 #include "card.h"
 #include "notification_store.h"
+#include "peek_icon.h"
 #include "touch_gesture.h"
 #include "window_notification.h"
+
+#include <stdlib.h>
 
 // Scrolling behaviour mirrors PebbleOS src/fw/services/timeline/swap_layer.c (rectangular displays).
 #define SCROLL_PX 48
@@ -23,6 +26,18 @@
 #define DISMISS_FALLBACK_MS 500
 #define ACTIONS_WAIT_MS 5000
 
+// The peek (rectangular watches), after PebbleOS popups/notifications/notification_window.c and
+// apps/system/timeline/peek_layer.h: the app's colour fills the screen and its icon unfolds, large, a little above
+// the middle, with the app name rising in below it.
+#define PEEK_ICON_SIZE 80
+#define PEEK_ICON_OFFSET_Y (-10)
+#define PEEK_TITLE_TOP (PBL_DISPLAY_HEIGHT / 2 + PEEK_ICON_OFFSET_Y + 44)
+#define PEEK_TITLE_HEIGHT 30
+#define UNFOLD_MS 500
+#define TITLE_IN_MID_FRAMES 2
+#define FOLD_MID_FRAMES 6
+#define PEEK_TOP (STATUS_BAR_LAYER_HEIGHT + CARD_BANNER_HEIGHT)
+
 typedef enum
 {
     AnimNone,
@@ -31,6 +46,9 @@ typedef enum
     AnimSwapUp,
     AnimDismiss,
     AnimReveal,
+    // Rectangular watches: the icon unfolds while parked, and folds into the banner as the card comes up.
+    AnimUnfold,
+    AnimFold,
 } AnimKind;
 
 typedef struct
@@ -44,6 +62,7 @@ static const DetailCallbacks* callbacks;
 
 static Window* window;
 static Layer* card_layer;
+static Layer* peek_layer;
 static Layer* action_dot_layer;
 
 static uint8_t current_bucket;
@@ -56,6 +75,7 @@ static uint8_t metrics_next_slot;
 
 static Animation* animation;
 static AnimKind anim_kind = AnimNone;
+static AnimationProgress anim_progress;
 static int16_t anim_from;
 static int16_t anim_to;
 static int16_t anim_value;
@@ -70,9 +90,12 @@ static uint8_t last_poofed_bucket;  // never poof the same card twice
 static bool actions_wanted;
 static AppTimer* actions_timer;
 
-// The card waits below the screen, only its banner showing, until the user looks at the watch: it has not been
-// shown (or marked seen) yet.
+// The card waits until the user looks at the watch: it has not been shown (or marked seen) yet. Rectangular watches
+// show the peek meanwhile; round ones the card's banner at the bottom edge.
 static bool parked;
+// Looked while the icon was still unfolding: fold as soon as it has.
+static bool reveal_pending;
+static int32_t unfold_angle;
 
 static void finish_animation(void);
 static void notify_card_shown(void);
@@ -229,6 +252,18 @@ static int16_t max_scroll(void)
     return max > 0 ? max : 0;
 }
 
+static bool peeking(void)
+{
+    return PBL_IF_ROUND_ELSE(false, parked || anim_kind == AnimUnfold || anim_kind == AnimFold);
+}
+
+/** The peek reaches down to the bottom of the card's banner, which rises with the card while folding. */
+static void update_peek_frame(void)
+{
+    const int16_t bottom = anim_kind == AnimFold ? anim_value + PEEK_TOP : PBL_DISPLAY_HEIGHT;
+    layer_set_frame(peek_layer, GRect(0, 0, PBL_DISPLAY_WIDTH, bottom > 0 ? bottom : 0));
+}
+
 static void refresh_decorations(void)
 {
     if (card_layer == NULL)
@@ -239,7 +274,10 @@ static void refresh_decorations(void)
     const bool idle = !parked && (anim_kind == AnimNone || anim_kind == AnimScroll);
     const NotificationItem* item = notification_store_item_by_bucket(current_bucket);
     layer_set_hidden(action_dot_layer, !(idle && item != NULL && item->loaded));
+    layer_set_hidden(peek_layer, !peeking());
+    update_peek_frame();
 
+    layer_mark_dirty(peek_layer);
     layer_mark_dirty(card_layer);
 }
 
@@ -345,6 +383,16 @@ static void card_layer_update(Layer* layer, GContext* ctx)
         return;
     }
 
+    if (peeking())
+    {
+        // The peek covers the screen; while folding, the card comes up underneath it.
+        if (anim_kind == AnimFold)
+        {
+            draw_card(ctx, current_bucket, anim_value);
+        }
+        return;
+    }
+
     if (parked || anim_kind == AnimReveal)
     {
         draw_card(ctx, current_bucket, parked ? PBL_DISPLAY_HEIGHT - PARK_PX : anim_value);
@@ -384,6 +432,85 @@ static void card_layer_update(Layer* layer, GContext* ctx)
 }
 
 
+static GColor legible_over(const GColor background)
+{
+#if PBL_COLOR
+    // Perceived brightness, each channel 0-3.
+    return background.r * 299 + background.g * 587 + background.b * 114 > 1500 ? GColorBlack : GColorWhite;
+#else
+    return gcolor_equal(background, GColorBlack) ? GColorWhite : GColorBlack;
+#endif
+}
+
+static GRect peek_icon_rect(void)
+{
+    return GRect((PBL_DISPLAY_WIDTH - PEEK_ICON_SIZE) / 2,
+                 (PBL_DISPLAY_HEIGHT - PEEK_ICON_SIZE) / 2 + PEEK_ICON_OFFSET_Y, PEEK_ICON_SIZE, PEEK_ICON_SIZE);
+}
+
+/** Where card_draw puts the banner icon of a card at the top of the screen. */
+static GRect banner_icon_rect(GDrawCommandImage* icon)
+{
+    const GSize size = gdraw_command_image_get_bounds_size(icon);
+    return GRect((PBL_DISPLAY_WIDTH - CARD_ICON_WIDTH) / 2 + (CARD_ICON_WIDTH - size.w) / 2,
+                 STATUS_BAR_LAYER_HEIGHT + CARD_ICON_UPPER_PADDING + (CARD_ICON_HEIGHT - size.h) / 2, size.w, size.h);
+}
+
+static void peek_layer_update(Layer* layer, GContext* ctx)
+{
+    const NotificationItem* item = notification_store_item_by_bucket(current_bucket);
+    if (item == NULL)
+    {
+        return;
+    }
+    const GColor color = card_color_for_id(item->color_id);
+    graphics_context_set_fill_color(ctx, color);
+    graphics_fill_rect(ctx, layer_get_bounds(layer), 0, GCornerNone);
+
+    int16_t title_y = PEEK_TITLE_TOP;
+    if (anim_kind == AnimUnfold)
+    {
+        const uint32_t title_ms = peek_moook_duration(TITLE_IN_MID_FRAMES);
+        const uint32_t elapsed = (uint32_t)anim_progress * UNFOLD_MS / ANIMATION_NORMALIZED_MAX;
+        const AnimationProgress title_progress =
+            elapsed >= title_ms ? ANIMATION_NORMALIZED_MAX : elapsed * ANIMATION_NORMALIZED_MAX / title_ms;
+        title_y = (int16_t)peek_moook(title_progress, PBL_DISPLAY_HEIGHT, PEEK_TITLE_TOP, TITLE_IN_MID_FRAMES);
+    }
+    graphics_context_set_text_color(ctx, legible_over(color));
+    graphics_draw_text(ctx, item->app_name, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD),
+                       GRect(CARD_MARGIN, title_y, PBL_DISPLAY_WIDTH - 2 * CARD_MARGIN, PEEK_TITLE_HEIGHT),
+                       GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
+
+    GDrawCommandImage* icon = card_icon_for_id(item->icon_id);
+    GDrawCommandImage* large = card_large_icon_for_id(item->icon_id);
+    if (large == NULL)
+    {
+        large = icon;
+    }
+    if (anim_kind == AnimFold)
+    {
+        // kino_reel transform.c: the large icon until halfway, then the banner's own.
+        if (icon != NULL)
+        {
+            peek_icon_draw_fold(ctx, anim_progress < ANIMATION_NORMALIZED_MAX / 2 ? large : icon, peek_icon_rect(),
+                                banner_icon_rect(icon), anim_progress);
+        }
+    }
+    else if (large != NULL)
+    {
+        peek_icon_draw_unfold(ctx, large, peek_icon_rect(),
+                              anim_kind == AnimUnfold ? anim_progress : ANIMATION_NORMALIZED_MAX, unfold_angle);
+    }
+
+    // The status bar stays, as on the card underneath.
+    char time_text[16];
+    clock_copy_time_string(time_text, sizeof(time_text));
+    graphics_context_set_text_color(ctx, GColorWhite);
+    graphics_draw_text(ctx, time_text, fonts_get_system_font(FONT_KEY_GOTHIC_14),
+                       GRect(0, 0, PBL_DISPLAY_WIDTH, STATUS_BAR_LAYER_HEIGHT), GTextOverflowModeTrailingEllipsis,
+                       GTextAlignmentCenter, NULL);
+}
+
 static void action_dot_update(Layer* layer, GContext* ctx)
 {
     // PebbleOS src/fw/applib/ui/action_button.c
@@ -398,6 +525,7 @@ static void action_dot_update(Layer* layer, GContext* ctx)
 static void animation_update(Animation* anim, const AnimationProgress progress)
 {
     (void)anim;
+    anim_progress = progress;
     const int32_t range = (int32_t)anim_to - (int32_t)anim_from;
     anim_value = anim_from + (int16_t)((range * (int32_t)progress) / ANIMATION_NORMALIZED_MAX);
 
@@ -409,12 +537,23 @@ static void animation_update(Animation* anim, const AnimationProgress progress)
     {
         dismiss_elapsed = (uint32_t)anim_value;
     }
+    else if (anim_kind == AnimFold)
+    {
+        anim_value = (int16_t)peek_moook(progress, anim_from, anim_to, FOLD_MID_FRAMES);
+    }
 
     if (card_layer != NULL)
     {
+        if (peeking())
+        {
+            update_peek_frame();
+            layer_mark_dirty(peek_layer);
+        }
         layer_mark_dirty(card_layer);
     }
 }
+
+static void start_fold(void);
 
 static void complete_dismiss(void)
 {
@@ -460,8 +599,15 @@ static void animation_stopped(Animation* anim, const bool finished, void* contex
         complete_dismiss();
         break;
     case AnimReveal:
+    case AnimFold:
         offset = 0;
         notify_card_shown();
+        break;
+    case AnimUnfold:
+        if (reveal_pending)
+        {
+            start_fold();
+        }
         break;
     case AnimNone:
         break;
@@ -484,6 +630,7 @@ static bool start_animation(const AnimKind kind, const int16_t from, const int16
     finish_animation();
 
     anim_kind = kind;
+    anim_progress = 0;
     anim_from = from;
     anim_to = to;
     anim_value = from;
@@ -989,7 +1136,34 @@ static void unpark(void)
     }
 }
 
-/** The user looked: slide the parked card up into place, as the next card arrives in a swap. */
+static void show_card_now(void)
+{
+    offset = 0;
+    notify_card_shown();
+    refresh_decorations();
+}
+
+static void start_unfold(void)
+{
+    reveal_pending = false;
+    // The large icon may have been reloaded at the same address.
+    peek_icon_release();
+    unfold_angle = rand() % TRIG_MAX_ANGLE;
+    // If it can't animate, the peek simply shows the unfolded icon.
+    start_animation(AnimUnfold, 0, 0, UNFOLD_MS, AnimationCurveLinear);
+}
+
+/** The card comes up from the bottom edge as the peek shrinks into its banner and the icon folds into place. */
+static void start_fold(void)
+{
+    reveal_pending = false;
+    if (!start_animation(AnimFold, PBL_DISPLAY_HEIGHT - PEEK_TOP, 0, peek_moook_duration(FOLD_MID_FRAMES),
+                         AnimationCurveLinear))
+    {
+        show_card_now();
+    }
+}
+
 static void reveal(void)
 {
     if (!parked)
@@ -999,12 +1173,20 @@ static void reveal(void)
     unpark();
     notify_interaction();
     notification_store_want_details(current_bucket, true);
+#if PBL_ROUND
+    // As the next card arrives in a swap.
     if (!start_animation(AnimReveal, PBL_DISPLAY_HEIGHT - PARK_PX, 0, REVEAL_MS, AnimationCurveEaseOut))
     {
-        offset = 0;
-        notify_card_shown();
-        refresh_decorations();
+        show_card_now();
     }
+#else
+    if (anim_kind == AnimUnfold && animation != NULL)
+    {
+        reveal_pending = true;
+        return;
+    }
+    start_fold();
+#endif
 }
 
 static void on_accel_tap(const AccelAxisType axis, const int32_t direction)
@@ -1352,6 +1534,10 @@ static void window_load(Window* w)
     layer_set_update_proc(card_layer, card_layer_update);
     layer_add_child(root, card_layer);
 
+    peek_layer = layer_create(bounds);
+    layer_set_update_proc(peek_layer, peek_layer_update);
+    layer_add_child(root, peek_layer);
+
     action_dot_layer = layer_create(bounds);
     layer_set_update_proc(action_dot_layer, action_dot_update);
     layer_add_child(root, action_dot_layer);
@@ -1381,10 +1567,14 @@ static void window_unload(Window* w)
         dismiss_sequence = NULL;
     }
     dismiss_bucket = 0;
+    reveal_pending = false;
+    peek_icon_release();
 
     layer_destroy(action_dot_layer);
+    layer_destroy(peek_layer);
     layer_destroy(card_layer);
     action_dot_layer = NULL;
+    peek_layer = NULL;
     card_layer = NULL;
     touch_gesture_reset(&touch);
     dragging = false;
@@ -1461,6 +1651,11 @@ void detail_window_open_parked(const uint8_t bucket_id)
     if (window == NULL)
     {
         unpark();
+        return;
+    }
+    if (PBL_IF_RECT_ELSE(true, false))
+    {
+        start_unfold();
     }
 }
 
@@ -1525,10 +1720,15 @@ void detail_window_show_bucket(const uint8_t bucket_id)
 {
     if (window != NULL && parked)
     {
-        // A newer alert while still waiting: it takes the parked place, still unseen.
-        if (notification_store_index_of(bucket_id) >= 0)
+        // A newer alert while still waiting: it takes the parked place, still unseen, and unfolds afresh. The buzz for
+        // the one already parked comes this way too, and leaves it be.
+        if (bucket_id != current_bucket && notification_store_index_of(bucket_id) >= 0)
         {
             settle_on(bucket_id, 0);
+            if (PBL_IF_RECT_ELSE(true, false))
+            {
+                start_unfold();
+            }
             refresh_decorations();
         }
         return;
