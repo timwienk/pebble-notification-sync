@@ -429,6 +429,384 @@
           "type": "raw",
           "name": "PEBBLEOS_RESULT_DISMISSED_LARGE",
           "file": "pebbleos/result_dismissed_large.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_GENERIC_LARGE",
+          "file": "pebbleos/large/generic.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_GMAIL_LARGE",
+          "file": "pebbleos/large/gmail.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_WHATSAPP_LARGE",
+          "file": "pebbleos/large/whatsapp.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_MESSENGER_LARGE",
+          "file": "pebbleos/large/messenger.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_FACEBOOK_LARGE",
+          "file": "pebbleos/large/facebook.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_TWITTER_LARGE",
+          "file": "pebbleos/large/twitter.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_TELEGRAM_LARGE",
+          "file": "pebbleos/large/telegram.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_HANGOUTS_LARGE",
+          "file": "pebbleos/large/hangouts.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_INBOX_LARGE",
+          "file": "pebbleos/large/inbox.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_SMS_LARGE",
+          "file": "pebbleos/large/sms.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_EMAIL_LARGE",
+          "file": "pebbleos/large/email.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_PHONE_LARGE",
+          "file": "pebbleos/large/phone.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_INSTAGRAM_LARGE",
+          "file": "pebbleos/large/instagram.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_SLACK_LARGE",
+          "file": "pebbleos/large/slack.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_LINKEDIN_LARGE",
+          "file": "pebbleos/large/linkedin.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_AMAZON_LARGE",
+          "file": "pebbleos/large/amazon.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_MAPS_LARGE",
+          "file": "pebbleos/large/maps.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_PHOTOS_LARGE",
+          "file": "pebbleos/large/photos.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_CALENDAR_LARGE",
+          "file": "pebbleos/large/calendar.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_GOOGLE_MESSAGES_LARGE",
+          "file": "pebbleos/large/google_messages.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_OUTLOOK_LARGE",
+          "file": "pebbleos/large/outlook.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_SKYPE_LARGE",
+          "file": "pebbleos/large/skype.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_SNAPCHAT_LARGE",
+          "file": "pebbleos/large/snapchat.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_LINE_LARGE",
+          "file": "pebbleos/large/line.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_WECHAT_LARGE",
+          "file": "pebbleos/large/wechat.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_KIK_LARGE",
+          "file": "pebbleos/large/kik.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_VIBER_LARGE",
+          "file": "pebbleos/large/viber.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_KAKAOTALK_LARGE",
+          "file": "pebbleos/large/kakaotalk.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_BLACKBERRY_MESSENGER_LARGE",
+          "file": "pebbleos/large/blackberry_messenger.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_YAHOO_MAIL_LARGE",
+          "file": "pebbleos/large/yahoo_mail.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_WEATHER_LARGE",
+          "file": "pebbleos/large/weather.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_MUSIC_LARGE",
+          "file": "pebbleos/large/music.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_LOCATION_LARGE",
+          "file": "pebbleos/large/location.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_REMINDER_LARGE",
+          "file": "pebbleos/large/reminder.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_WARNING_LARGE",
+          "file": "pebbleos/large/warning.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_DISCORD_LARGE",
+          "file": "pebbleos/large/discord.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_TEAMS_LARGE",
+          "file": "pebbleos/large/teams.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_GOOGLE_CHAT_LARGE",
+          "file": "pebbleos/large/google_chat.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_SIGNAL_LARGE",
+          "file": "pebbleos/large/signal.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_REDDIT_LARGE",
+          "file": "pebbleos/large/reddit.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_YOUTUBE_LARGE",
+          "file": "pebbleos/large/youtube.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_ZOOM_LARGE",
+          "file": "pebbleos/large/zoom.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_TWITCH_LARGE",
+          "file": "pebbleos/large/twitch.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_GOOGLE_TASKS_LARGE",
+          "file": "pebbleos/large/google_tasks.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_TESLA_LARGE",
+          "file": "pebbleos/large/tesla.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_AIRMAIL_LARGE",
+          "file": "pebbleos/large/airmail.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_BEEPER_LARGE",
+          "file": "pebbleos/large/beeper.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_BLUESKY_LARGE",
+          "file": "pebbleos/large/bluesky.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_DUOLINGO_LARGE",
+          "file": "pebbleos/large/duolingo.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_ELEMENT_LARGE",
+          "file": "pebbleos/large/element.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_HOME_ASSISTANT_LARGE",
+          "file": "pebbleos/large/home_assistant.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_STEAM_LARGE",
+          "file": "pebbleos/large/steam.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_SWARM_LARGE",
+          "file": "pebbleos/large/swarm.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_TAPO_LARGE",
+          "file": "pebbleos/large/tapo.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_THREADS_LARGE",
+          "file": "pebbleos/large/threads.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_UNIFI_PROTECT_LARGE",
+          "file": "pebbleos/large/unifi_protect.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_EBAY_LARGE",
+          "file": "pebbleos/large/ebay.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_SUNNY_DAY_LARGE",
+          "file": "pebbleos/large/sunny_day.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_SETTINGS_LARGE",
+          "file": "pebbleos/large/settings.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_TV_SHOW_LARGE",
+          "file": "pebbleos/large/tv_show.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_RUN_LARGE",
+          "file": "pebbleos/large/run.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_PAY_BILL_LARGE",
+          "file": "pebbleos/large/pay_bill.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_HOTEL_LARGE",
+          "file": "pebbleos/large/hotel.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_FLIGHT_LARGE",
+          "file": "pebbleos/large/flight.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_DINNER_LARGE",
+          "file": "pebbleos/large/dinner.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_NEWS_LARGE",
+          "file": "pebbleos/large/news.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_STOCKS_LARGE",
+          "file": "pebbleos/large/stocks.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_GLUCOSE_LARGE",
+          "file": "pebbleos/large/glucose.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_SPORTS_LARGE",
+          "file": "pebbleos/large/sports.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_RADIO_LARGE",
+          "file": "pebbleos/large/radio.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_MOVIE_LARGE",
+          "file": "pebbleos/large/movie.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_NOTIFICATION_VIDEO_CALL_LARGE",
+          "file": "pebbleos/large/video_call.pdc"
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_MODAL_CONTRACT",
+          "file": "pebbleos/contract/obelix.pdc",
+          "targetPlatforms": [
+            "emery"
+          ]
+        },
+        {
+          "type": "raw",
+          "name": "PEBBLEOS_MODAL_CONTRACT",
+          "file": "pebbleos/contract/snowy.pdc",
+          "targetPlatforms": [
+            "basalt",
+            "diorite",
+            "flint"
+          ]
         }
       ]
     },

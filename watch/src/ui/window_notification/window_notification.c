@@ -12,6 +12,7 @@
 #include "notification_store.h"
 #include "touch_gesture.h"
 #include "connection/packets.h"
+#include "contract.h"
 #include "commons/connection/bucket_sync.h"
 
 #define DEFAULT_LIST_HIGHLIGHT GColorFolly
@@ -1486,7 +1487,7 @@ static void on_detail_back(void)
 {
     if (popup_session)
     {
-        send_close_me_without_animation();
+        contract_and_close();
         return;
     }
 
@@ -1503,7 +1504,7 @@ static void on_detail_emptied(void)
 {
     if (popup_session)
     {
-        send_close_me_without_animation();
+        contract_and_close();
         return;
     }
     detail_window_close(true);
@@ -1526,7 +1527,7 @@ static void on_reveal_timeout(void* context)
     reveal_timeout_timer = NULL;
     if (detail_window_is_parked())
     {
-        send_close_me_without_animation();
+        contract_and_close();
     }
 }
 
@@ -1836,7 +1837,7 @@ static void on_list_changed(const uint8_t* changed, const uint8_t changed_count)
         !detail_window_is_dismissing())
     {
         exit_when_gone_bucket = 0;
-        send_close_me_without_animation();
+        contract_and_close();
         return;
     }
 

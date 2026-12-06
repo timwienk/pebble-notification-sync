@@ -28,6 +28,8 @@ typedef struct
 
 GColor card_color_for_id(uint8_t color_id);
 GDrawCommandImage* card_icon_for_id(uint8_t icon_id);
+/** The icon at 80×80, as PebbleOS unfolds it. One is kept loaded at a time. */
+GDrawCommandImage* card_large_icon_for_id(uint8_t icon_id);
 void card_unload_icons(void);
 
 /** Header line shown in bold above the body (sender / conversation / app). */
