@@ -148,12 +148,16 @@ static void play_vibration(const uint32_t* durations, const uint32_t num_segment
         return;
     }
 
-    const VibePattern pattern = {
-        .durations = (uint32_t*)durations,
-        .num_segments = num_segments,
-    };
-    vibes_cancel();
-    vibes_enqueue_custom_pattern(pattern);
+    // Quiet Time: the notification still pops up, silently, as PebbleOS's own do.
+    if (!quiet_time_is_active())
+    {
+        const VibePattern pattern = {
+            .durations = (uint32_t*)durations,
+            .num_segments = num_segments,
+        };
+        vibes_cancel();
+        vibes_enqueue_custom_pattern(pattern);
+    }
     idle_handler_notify_received_new_vibration();
 }
 
