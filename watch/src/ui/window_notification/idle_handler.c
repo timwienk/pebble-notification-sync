@@ -76,7 +76,10 @@ static bool load_config(uint8_t* config, size_t config_size);
 
 static void handle_periodic_vibration()
 {
-    vibes_enqueue_custom_pattern(PERIODIC_VIBRATION_PATTERN);
+    if (!quiet_time_is_active())
+    {
+        vibes_enqueue_custom_pattern(PERIODIC_VIBRATION_PATTERN);
+    }
     maybe_start_periodic_vibration_timer();
 }
 
